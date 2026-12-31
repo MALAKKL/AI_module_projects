@@ -14,11 +14,13 @@ A collection of Artificial Intelligence practical works (TPs) and mini-projects 
 ### 2. University Timetable CSP Solver (`tp2 AI/`)
 - **What it does:** Models university course scheduling (CM, TD, TP) across days, time slots, teachers, and student groups as a Constraint Satisfaction Problem (CSP) and generates conflict-free timetables.
 - **Key files:** `tp2 AI/mytimetable.py`, `tp2 AI/timetable.py`, `tp2 AI/cspTIMETABLE.html`
+- **Live demo:** [Open Timetable CSP](https://malakkl.github.io/AI_module_projects/tp2%20AI/cspTIMETABLE.html)
 - **Tech:** Python, HTML
 
 ### 3. Connect Four Adversarial AI (`tp3 ai/`)
 - **What it does:** A Connect Four game against an AI opponent with three difficulty levels (Beginner, Intermediate, Advanced) powered by Minimax, positional/strategic heuristics, and iterative deepening.
 - **Key files:** `tp3 ai/main.py`, `tp3 ai/minimax.py`, `tp3 ai/heuristic.py`, `tp3 ai/board.py`, `tp3 ai/gui.html`
+- **Live demo:** [Play Connect Four AI](https://malakkl.github.io/AI_module_projects/tp3%20ai/gui.html)
 - **Tech:** Python, HTML
 
 ### 4. Maze Robot Pathfinding (`maze_robot.py`)
