@@ -9,6 +9,8 @@ A collection of Artificial Intelligence practical works (TPs) and mini-projects 
 - **Key file:** `tp ai 1/tp1_ai_jijel.py`
 - **Tech:** Python, `osmnx`, `networkx`, `matplotlib`
 
+![Shortest Path Jijel to El Milia](tp%20ai%201/shortest_path_Jijel_El_Milia.png)
+
 ### 2. University Timetable CSP Solver (`tp2 AI/`)
 - **What it does:** Models university course scheduling (CM, TD, TP) across days, time slots, teachers, and student groups as a Constraint Satisfaction Problem (CSP) and generates conflict-free timetables.
 - **Key files:** `tp2 AI/mytimetable.py`, `tp2 AI/timetable.py`, `tp2 AI/cspTIMETABLE.html`
