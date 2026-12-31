@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CSP Timetable — 1CS Semester 2</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;
+  --accent:#58a6ff;--accent2:#3fb950;--accent3:#f78166;--accent4:#d2a8ff;
+  --accent5:#ffa657;
+  --text:#e6edf3;--muted:#8b949e;--white:#fff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh}
+.hero{background:linear-gradient(135deg,#0d1117 0%,#1a2332 50%,#0d1117 100%);
+      border-bottom:1px solid var(--border);padding:48px 40px 36px;text-align:center;
+      position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(ellipse 60% 40% at 30% 50%, rgba(88,166,255,.08) 0%, transparent 70%),
+  radial-gradient(ellipse 50% 50% at 70% 50%, rgba(63,185,80,.06) 0%, transparent 70%);pointer-events:none}
+.hero h1{font-size:clamp(1.6rem,3vw,2.4rem);font-weight:700;letter-spacing:-.5px;margin-bottom:8px}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);font-size:.95rem;max-width:600px;margin:0 auto}
+.badge{display:inline-block;background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.3);
+       color:var(--accent);padding:3px 10px;border-radius:20px;font-size:.78rem;margin:4px 3px;font-weight:600}
+
+nav{background:var(--surface);border-bottom:1px solid var(--border);
+    padding:0 40px;display:flex;gap:4px;overflow-x:auto}
+nav a{display:block;padding:14px 16px;color:var(--muted);text-decoration:none;
+      font-size:.88rem;font-weight:600;border-bottom:2px solid transparent;
+      white-space:nowrap;transition:.2s}
+nav a:hover,nav a.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.container{max-width:1300px;margin:0 auto;padding:32px 24px}
+section{margin-bottom:48px}
+h2{font-size:1.35rem;font-weight:700;margin-bottom:20px;padding-bottom:10px;
+   border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+h2 .num{background:var(--accent);color:var(--bg);width:28px;height:28px;border-radius:50%;
+        font-size:.8rem;display:grid;place-items:center;flex-shrink:0}
+h3{font-size:1rem;font-weight:600;margin:20px 0 10px;color:var(--accent4)}
+p{color:#c9d1d9;line-height:1.7;font-size:.93rem;margin-bottom:10px}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+      padding:16px;text-align:center}
+.stat .val{font-size:1.8rem;font-weight:700;color:var(--accent);font-family:'IBM Plex Mono',monospace}
+.stat .lbl{font-size:.78rem;color:var(--muted);margin-top:4px}
+
+/* Code */
+pre{background:#0d1117;border:1px solid var(--border);border-radius:8px;
+    padding:18px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:.82rem;
+    line-height:1.6;margin:12px 0}
+code{font-family:'IBM Plex Mono',monospace;font-size:.88em;
+     background:rgba(88,166,255,.1);padding:1px 5px;border-radius:3px;color:var(--accent)}
+.kw{color:#ff7b72}.fn{color:#d2a8ff}.cm{color:#6e7681}
+.st{color:#a5d6ff}.num{color:#79c0ff}
+
+/* Constraints */
+.constraint{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;
+            border-radius:8px;margin-bottom:8px}
+.constraint.hard{background:rgba(247,129,102,.07);border-left:3px solid var(--accent3)}
+.constraint.soft{background:rgba(255,166,87,.07);border-left:3px solid var(--accent5)}
+.constraint .icon{font-size:1.1rem;flex-shrink:0;margin-top:1px}
+.constraint .text{font-size:.9rem;color:#c9d1d9;line-height:1.5}
+.constraint .text b{color:var(--text)}
+
+/* Algo steps */
+.step{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+      padding:16px 20px;margin-bottom:10px;display:flex;gap:16px;align-items:flex-start}
+.step-num{background:var(--accent);color:var(--bg);width:26px;height:26px;border-radius:50%;
+          font-size:.8rem;font-weight:700;display:grid;place-items:center;flex-shrink:0;margin-top:2px}
+.step-body p{margin:0;font-size:.9rem}
+.step-body b{color:var(--accent)}
+
+/* ──── TIMETABLE ──── */
+.tt-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table.tt{width:100%;border-collapse:collapse;min-width:700px}
+table.tt thead th{background:var(--surface2);padding:10px 8px;font-size:.82rem;
+                  font-weight:700;text-align:center;border-bottom:2px solid var(--border);
+                  letter-spacing:.3px;color:var(--muted);text-transform:uppercase}
+table.tt thead th:first-child,table.tt thead th:nth-child(2){width:110px}
+table.tt tbody td{padding:7px 6px;font-size:.78rem;text-align:center;
+                  vertical-align:middle;border:1px solid var(--border);line-height:1.35}
+table.tt tbody td.day-cell{font-weight:600;font-size:.82rem;color:var(--muted);
+                            background:var(--surface2);text-align:center;font-family:'IBM Plex Mono',monospace}
+table.tt tbody td.slot-cell{color:var(--muted);background:var(--surface2);
+                             font-family:'IBM Plex Mono',monospace;font-size:.8rem}
+table.tt tbody td.empty{color:#444;background:var(--bg)}
+.cell-inner{border-radius:5px;padding:5px 4px;display:block}
+.cell-inner .cn{font-weight:700;font-size:.78rem;display:block}
+.cell-inner .st{font-size:.72rem;opacity:.85;display:block}
+.cell-inner .tc{font-size:.68rem;opacity:.65;display:block}
+
+/* Palette */
+.c-sec{background:rgba(255,107,107,.18);color:#ffaaaa}
+.c-mf{background:rgba(78,205,196,.18);color:#7eeae4}
+.c-an{background:rgba(69,183,209,.18);color:#87d8ee}
+.c-ent{background:rgba(150,206,180,.18);color:#a8e8c8}
+.c-ro{background:rgba(255,234,167,.18);color:#ffe68a}
+.c-daic{background:rgba(221,160,221,.18);color:#e8b4e8}
+.c-rn{background:rgba(152,216,200,.18);color:#a4e4d4}
+.c-ai{background:rgba(247,220,111,.18);color:#f7e080}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.leg-item{padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:600}
+
+/* Teacher table */
+table.teacher{width:100%;border-collapse:collapse;margin-top:12px}
+table.teacher th{background:var(--surface2);padding:8px 12px;font-size:.82rem;
+                 text-align:left;color:var(--muted);font-weight:600;border:1px solid var(--border)}
+table.teacher td{padding:8px 12px;font-size:.85rem;border:1px solid var(--border);
+                 font-family:'IBM Plex Mono',monospace}
+.ok{color:var(--accent2)}.vio{color:var(--accent3)}
+
+/* Algo result banner */
+.banner{background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.3);
+        border-radius:8px;padding:14px 18px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.banner .icon{font-size:1.4rem}
+.banner p{margin:0;font-size:.92rem;color:var(--accent2)}
+.banner b{color:var(--white)}
+
+footer{text-align:center;padding:24px;color:var(--muted);font-size:.8rem;
+       border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>🎓 CSP Timetable Scheduler — <span>1CS Semester 2</span></h1>
+  <p>Constraint Satisfaction Problem · Backtracking · AC-3 · MRV + Degree · LCV · Soft Constraints</p>
+  <div style="margin-top:14px">
+    <span class="badge">3 Groups</span>
+    <span class="badge">35 Variables</span>
+    <span class="badge">23 Time Slots</span>
+    <span class="badge">12 Teachers</span>
+    <span class="badge">36 Backtrack Calls</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#formulation" class="active">CSP Formulation</a>
+  <a href="#ac3">AC-3</a>
+  <a href="#backtracking">Backtracking</a>
+  <a href="#heuristics">Heuristics</a>
+  <a href="#soft">Soft Constraints</a>
+  <a href="#timetable">Timetable</a>
+</nav>
+
+<div class="container">
+
+<!-- ─────── SECTION 1: CSP FORMULATION ─────── -->
+<section id="formulation">
+  <h2><span class="num">1</span>CSP Formulation</h2>
+
+  <div class="stat-grid">
+    <div class="stat"><div class="val">35</div><div class="lbl">Variables (sessions)</div></div>
+    <div class="stat"><div class="val">23</div><div class="lbl">Domain slots/variable</div></div>
+    <div class="stat"><div class="val">3</div><div class="lbl">Hard constraints</div></div>
+    <div class="stat"><div class="val">1</div><div class="lbl">Soft constraint</div></div>
+    <div class="stat"><div class="val">36</div><div class="lbl">Backtrack calls</div></div>
+    <div class="stat"><div class="val">~0s</div><div class="lbl">Solve time</div></div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <h3>📦 Variables</h3>
+      <p>Each <b>course session</b> that must be scheduled is one CSP variable.
+         Lectures are shared across all 3 groups (same slot for everyone); TDs and TPs are per-group.
+         Total: <b>35 variables</b> (8 shared lectures + 27 group-specific sessions).</p>
+    </div>
+    <div class="card">
+      <h3>🗓️ Domains</h3>
+      <p>The domain of every variable is the set of available week slots.
+         <b>Sunday–Monday, Wednesday–Thursday</b> each have 5 slots (morning + afternoon).
+         <b>Tuesday</b> has 3 slots (morning only). Total: <b>23 slots</b> per variable at start.</p>
+    </div>
+  </div>
+
+  <h3>📐 Week Structure</h3>
+  <pre><span class="kw">DAYS</span> = [<span class="st">"Sunday"</span>, <span class="st">"Monday"</span>, <span class="st">"Tuesday"</span>, <span class="st">"Wednesday"</span>, <span class="st">"Thursday"</span>]
+<span class="kw">SLOTS_PER_DAY</span> = {
+    <span class="st">"Sunday"</span>:    [<span class="num">1,2,3,4,5</span>],   <span class="cm"># 5 slots</span>
+    <span class="st">"Monday"</span>:    [<span class="num">1,2,3,4,5</span>],   <span class="cm"># 5 slots</span>
+    <span class="st">"Tuesday"</span>:   [<span class="num">1,2,3</span>],       <span class="cm"># 3 slots — morning only</span>
+    <span class="st">"Wednesday"</span>: [<span class="num">1,2,3,4,5</span>],   <span class="cm"># 5 slots</span>
+    <span class="st">"Thursday"</span>:  [<span class="num">1,2,3,4,5</span>],   <span class="cm"># 5 slots</span>
+}
+<span class="cm"># Total slots = 5+5+3+5+5 = 23</span></pre>
+
+  <h3>⛔ Hard Constraints</h3>
+  <div class="constraint hard">
+    <span class="icon">🔴</span>
+    <div class="text"><b>HC1 — Group conflict:</b> No two sessions that share at least one group can be scheduled in the same (day, slot). This ensures students are never in two places at once.</div>
+  </div>
+  <div class="constraint hard">
+    <span class="icon">🔴</span>
+    <div class="text"><b>HC2 — Teacher conflict:</b> A teacher cannot teach two sessions simultaneously. Checked by comparing teacher IDs and assigned slots.</div>
+  </div>
+  <div class="constraint hard">
+    <span class="icon">🔴</span>
+    <div class="text"><b>HC3 — Max 3 consecutive:</b> No group may have more than 3 back-to-back sessions on the same day. Detected by sorting assigned slots on the same day and checking for runs ≥ 4.</div>
+  </div>
+</section>
+
+<!-- ─────── SECTION 2: AC-3 ─────── -->
+<section id="ac3">
+  <h2><span class="num">2</span>AC-3 — Arc Consistency Algorithm</h2>
+
+  <p><b>AC-3</b> enforces <em>arc consistency</em> before the search begins.
+     An arc (Xᵢ → Xⱼ) is consistent if, for every value in Dᵢ, there exists at least one
+     value in Dⱼ that does not cause a conflict. If no such supporting value exists, that
+     slot is <em>permanently pruned</em> from Dᵢ — reducing the search space for backtracking.</p>
+
+  <h3>How it works (pseudocode)</h3>
+  <pre><span class="fn">def</span> <span class="kw">ac3</span>(domains, variables):
+    queue = deque(<span class="fn">all_arcs</span>(variables))   <span class="cm"># every ordered (Xi, Xj) pair with a constraint</span>
+
+    <span class="kw">while</span> queue:
+        (Xi, Xj) = queue.<span class="fn">popleft</span>()
+        <span class="kw">if</span> <span class="fn">revise</span>(domains, Xi, Xj):       <span class="cm"># returns True if Di shrank</span>
+            <span class="kw">if</span> len(domains[Xi]) == <span class="num">0</span>:
+                <span class="kw">return False</span>              <span class="cm"># domain wipe-out → unsolvable</span>
+            <span class="cm"># Re-queue all arcs pointing INTO Xi</span>
+            <span class="kw">for</span> Xk <span class="kw">in</span> <span class="fn">neighbours</span>(Xi):
+                queue.<span class="fn">append</span>((Xk, Xi))
+    <span class="kw">return True</span>
+
+<span class="fn">def</span> <span class="kw">revise</span>(domains, Xi, Xj):
+    removed = <span class="kw">False</span>
+    <span class="kw">for</span> val <span class="kw">in</span> domains[Xi]:
+        <span class="cm"># Is there ANY value in Xj's domain compatible with val?</span>
+        <span class="kw">if not</span> <span class="fn">any</span>(<span class="kw">not</span> <span class="fn">conflict</span>(Xi,val, Xj,v) <span class="kw">for</span> v <span class="kw">in</span> domains[Xj]):
+            domains[Xi].<span class="fn">remove</span>(val)
+            removed = <span class="kw">True</span>
+    <span class="kw">return</span> removed</pre>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body"><p>Build the arc queue with every ordered pair (Xᵢ, Xⱼ) that shares a group or teacher — these are the pairs that have a binary constraint.</p></div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body"><p><b>revise(Xᵢ, Xⱼ)</b>: for each value in Dᵢ, check whether at least one value in Dⱼ is compatible. If no support exists, prune that value from Dᵢ.</p></div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body"><p>If Dᵢ shrinks, re-add all arcs (Xₖ → Xᵢ) to the queue — the support in Dᵢ for Xₖ's values may have changed.</p></div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body"><p>If any domain becomes empty → <b>UNSAT</b>. Otherwise the filtered domains are passed to backtracking.</p></div>
+  </div>
+
+  <div class="banner">
+    <span class="icon">✅</span>
+    <p><b>Result:</b> AC-3 ran successfully. Average domain size after pruning: <b>23.0 slots</b>. The domains stayed full here because no single-variable arc alone forces a specific slot — but AC-3 prevents entire dead-end branches during search.</p>
+  </div>
+</section>
+
+<!-- ─────── SECTION 3: BACKTRACKING ─────── -->
+<section id="backtracking">
+  <h2><span class="num">3</span>Backtracking Search</h2>
+
+  <p>Backtracking is a depth-first search that assigns values to variables one at a time.
+     If an assignment leads to a dead end (inconsistency), it <em>backtracks</em> to the
+     previous variable and tries another value. We augment it with <b>forward checking</b>:
+     after each assignment, prune values that are now impossible from unassigned neighbours.</p>
+
+  <pre><span class="fn">def</span> <span class="kw">backtrack</span>(assignment, domains, variables):
+    <span class="kw">if</span> len(assignment) == len(variables):
+        <span class="kw">return</span> assignment            <span class="cm"># ✓ complete solution</span>
+
+    <span class="cm"># Pick next variable with MRV + Degree heuristic</span>
+    var = <span class="fn">mrv_degree</span>(assignment, domains, variables)
+
+    <span class="kw">for</span> slot <span class="kw">in</span> <span class="fn">lcv_order</span>(var, domains, assignment, variables):
+        <span class="kw">if</span> <span class="fn">is_consistent</span>(var, slot, assignment):
+            assignment[var] = slot
+
+            <span class="cm"># Forward checking: prune neighbours' domains</span>
+            pruned = <span class="fn">forward_check</span>(var, slot, domains, assignment)
+
+            <span class="kw">if</span> pruned <span class="kw">is not None</span>:             <span class="cm"># no domain wipe-out</span>
+                result = <span class="fn">backtrack</span>(assignment, domains, variables)
+                <span class="kw">if</span> result: <span class="kw">return</span> result
+
+            <span class="cm"># Undo</span>
+            <span class="kw">del</span> assignment[var]
+            <span class="fn">restore_pruned</span>(pruned, domains)
+
+    <span class="kw">return None</span>                         <span class="cm"># failure — backtrack</span></pre>
+
+  <h3>Forward Checking</h3>
+  <p>After assigning slot <code>s</code> to variable <code>X</code>, we scan all unassigned neighbours.
+     For each, we remove any domain value that would immediately conflict with <code>X=s</code>.
+     If any neighbour's domain becomes empty, we immediately backtrack without going deeper —
+     <em>fail-early</em> strategy.</p>
+
+  <div class="banner">
+    <span class="icon">⚡</span>
+    <p><b>Result:</b> Complete solution found in only <b>36 backtrack calls</b> — showing the heuristics are extremely effective at guiding the search.</p>
+  </div>
+</section>
+
+<!-- ─────── SECTION 4: HEURISTICS ─────── -->
+<section id="heuristics">
+  <h2><span class="num">4</span>Heuristics: MRV + Degree + LCV</h2>
+
+  <div class="card-grid">
+    <div class="card">
+      <h3>🎯 MRV — Minimum Remaining Values</h3>
+      <p><b>Variable ordering heuristic.</b> Always pick the unassigned variable whose domain has the <em>fewest remaining values</em>. Intuitively: tackle the hardest variable first — if it will fail, better to discover that early than after assigning many easier variables.</p>
+      <pre style="margin-top:10px"><span class="cm"># Find unassigned var with smallest domain</span>
+min_size = <span class="fn">min</span>(len(domains[v]) <span class="kw">for</span> v <span class="kw">in</span> unassigned)
+candidates = [v <span class="kw">for</span> v <span class="kw">in</span> unassigned
+              <span class="kw">if</span> len(domains[v]) == min_size]</pre>
+    </div>
+    <div class="card">
+      <h3>🔗 Degree Heuristic (tie-breaker)</h3>
+      <p><b>Variable ordering tie-breaker.</b> When multiple variables are tied on MRV, pick the one involved in the most constraints with <em>other unassigned</em> variables. This variable has the most influence over the remaining search — assigning it constrains more futures.</p>
+      <pre style="margin-top:10px"><span class="cm"># Count constraints with unassigned neighbours</span>
+<span class="fn">def</span> <span class="kw">degree</span>(v):
+    <span class="kw">return</span> <span class="fn">sum</span>(<span class="num">1</span> <span class="kw">for</span> u <span class="kw">in</span> unassigned
+               <span class="kw">if</span> u != v <span class="kw">and</span> <span class="fn">constrained</span>(v, u))</pre>
+    </div>
+    <div class="card">
+      <h3>🧭 LCV — Least Constraining Value</h3>
+      <p><b>Value ordering heuristic.</b> For a chosen variable, try values in order of how few choices they eliminate from neighbours. Prefer the value that leaves the most flexibility for future variables — delaying hard decisions.</p>
+      <pre style="margin-top:10px"><span class="cm"># Sort slot values by how many neighbour</span>
+<span class="cm"># domain values they would eliminate</span>
+<span class="fn">sorted</span>(domain, key=<span class="kw">lambda</span> s:
+    <span class="fn">count_eliminations</span>(var, s, neighbours))</pre>
+    </div>
+  </div>
+
+  <h3>Why these heuristics work together</h3>
+  <p>MRV detects the most constrained variable (most likely to fail) and assigns it first — <em>fail-fast</em>. Degree breaks ties intelligently. LCV then picks the value for that variable that maximally preserves options for remaining variables — <em>succeed-early</em>. Together they dramatically reduce the search tree: our solver needed only <b>36 calls</b> to find a full solution for a 35-variable problem.</p>
+</section>
+
+<!-- ─────── SECTION 5: SOFT CONSTRAINTS ─────── -->
+<section id="soft">
+  <h2><span class="num">5</span>Soft Constraint — Teacher Workdays (Extra Credit)</h2>
+
+  <div class="constraint soft">
+    <span class="icon">🟡</span>
+    <div class="text"><b>SC1 — Max 2 workdays per teacher:</b> Preferably, each teacher should only come in on at most 2 distinct days per week. This is evaluated post-solution and reported as a satisfaction score.</div>
+  </div>
+
+  <p>After the hard-constraint solution is found, we scan each teacher's assignments and count the distinct days they appear on. Teachers exceeding 2 days are flagged as soft violations.</p>
+
+  <table class="teacher">
+    <thead><tr><th>Teacher</th><th>Days worked</th><th>Which days</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td>2</td><td>Sunday, Tuesday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T2</td><td>3</td><td>Sunday, Tuesday, Wednesday</td><td class="vio">⚠ Violation</td></tr>
+      <tr><td>T3</td><td>3</td><td>Sunday, Tuesday, Wednesday</td><td class="vio">⚠ Violation</td></tr>
+      <tr><td>T4</td><td>1</td><td>Sunday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T5</td><td>2</td><td>Monday, Wednesday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T6</td><td>2</td><td>Monday, Wednesday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T7</td><td>3</td><td>Monday, Tuesday, Wednesday</td><td class="vio">⚠ Violation</td></tr>
+      <tr><td>T8</td><td>1</td><td>Thursday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T9</td><td>1</td><td>Thursday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T10</td><td>4</td><td>Mon, Tue, Wed, Thu</td><td class="vio">⚠ Violation</td></tr>
+      <tr><td>T11</td><td>2</td><td>Tuesday, Thursday</td><td class="ok">✓ OK</td></tr>
+      <tr><td>T12</td><td>1</td><td>Thursday</td><td class="ok">✓ OK</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:10px;color:var(--muted);font-size:.85rem">
+    8/12 teachers satisfy the soft constraint. T2, T3, T7 each teach Lecture+TD+TD for 3 groups — making 2-day satisfaction structurally difficult. T10 teaches Lecture+TD+TD(×3) for AI, requiring 4 days.
+  </p>
+</section>
+
+<!-- ─────── SECTION 6: TIMETABLE ─────── -->
+<section id="timetable">
+  <h2><span class="num">6</span>Final Timetable — All Groups</h2>
+
+  <div class="legend">
+    <span class="leg-item c-sec">Sécurité</span>
+    <span class="leg-item c-mf">Méthodes Formelles</span>
+    <span class="leg-item c-an">Analyse Numérique</span>
+    <span class="leg-item c-ent">Entrepreneuriat</span>
+    <span class="leg-item c-ro">RO2</span>
+    <span class="leg-item c-daic">DAIC</span>
+    <span class="leg-item c-rn">Réseaux 2</span>
+    <span class="leg-item c-ai">AI</span>
+  </div>
+
+  <div class="tt-wrap">
+  <table class="tt">
+    <thead>
+      <tr>
+        <th>Day</th><th>Slot</th>
+        <th>Group G1</th><th>Group G2</th><th>Group G3</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- SUNDAY -->
+      <tr>
+        <td class="day-cell" rowspan="5">Sunday</td>
+        <td class="slot-cell">1</td>
+        <td><span class="cell-inner c-sec"><span class="cn">Sécurité</span><span class="st">Lecture</span><span class="tc">T1 · All groups</span></span></td>
+        <td><span class="cell-inner c-sec"><span class="cn">Sécurité</span><span class="st">Lecture</span><span class="tc">T1 · All groups</span></span></td>
+        <td><span class="cell-inner c-sec"><span class="cn">Sécurité</span><span class="st">Lecture</span><span class="tc">T1 · All groups</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">2</td>
+        <td><span class="cell-inner c-mf"><span class="cn">Méth. Formelles</span><span class="st">Lecture</span><span class="tc">T2 · All groups</span></span></td>
+        <td><span class="cell-inner c-mf"><span class="cn">Méth. Formelles</span><span class="st">Lecture</span><span class="tc">T2 · All groups</span></span></td>
+        <td><span class="cell-inner c-mf"><span class="cn">Méth. Formelles</span><span class="st">Lecture</span><span class="tc">T2 · All groups</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">3</td>
+        <td><span class="cell-inner c-an"><span class="cn">Analyse Num.</span><span class="st">Lecture</span><span class="tc">T3 · All groups</span></span></td>
+        <td><span class="cell-inner c-an"><span class="cn">Analyse Num.</span><span class="st">Lecture</span><span class="tc">T3 · All groups</span></span></td>
+        <td><span class="cell-inner c-an"><span class="cn">Analyse Num.</span><span class="st">Lecture</span><span class="tc">T3 · All groups</span></span></td>
+      </tr>
+      <tr><td class="slot-cell">4</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td></tr>
+      <tr>
+        <td class="slot-cell">5</td>
+        <td><span class="cell-inner c-ent"><span class="cn">Entrepreneuriat</span><span class="st">Lecture</span><span class="tc">T4 · All groups</span></span></td>
+        <td><span class="cell-inner c-ent"><span class="cn">Entrepreneuriat</span><span class="st">Lecture</span><span class="tc">T4 · All groups</span></span></td>
+        <td><span class="cell-inner c-ent"><span class="cn">Entrepreneuriat</span><span class="st">Lecture</span><span class="tc">T4 · All groups</span></span></td>
+      </tr>
+      <!-- MONDAY -->
+      <tr>
+        <td class="day-cell" rowspan="5">Monday</td>
+        <td class="slot-cell">1</td>
+        <td><span class="cell-inner c-ro"><span class="cn">RO2</span><span class="st">Lecture</span><span class="tc">T5 · All groups</span></span></td>
+        <td><span class="cell-inner c-ro"><span class="cn">RO2</span><span class="st">Lecture</span><span class="tc">T5 · All groups</span></span></td>
+        <td><span class="cell-inner c-ro"><span class="cn">RO2</span><span class="st">Lecture</span><span class="tc">T5 · All groups</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">2</td>
+        <td><span class="cell-inner c-daic"><span class="cn">DAIC</span><span class="st">Lecture</span><span class="tc">T6 · All groups</span></span></td>
+        <td><span class="cell-inner c-daic"><span class="cn">DAIC</span><span class="st">Lecture</span><span class="tc">T6 · All groups</span></span></td>
+        <td><span class="cell-inner c-daic"><span class="cn">DAIC</span><span class="st">Lecture</span><span class="tc">T6 · All groups</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">3</td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">Lecture</span><span class="tc">T7 · All groups</span></span></td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">Lecture</span><span class="tc">T7 · All groups</span></span></td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">Lecture</span><span class="tc">T7 · All groups</span></span></td>
+      </tr>
+      <tr><td class="slot-cell">4</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td></tr>
+      <tr>
+        <td class="slot-cell">5</td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">Lecture</span><span class="tc">T10 · All groups</span></span></td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">Lecture</span><span class="tc">T10 · All groups</span></span></td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">Lecture</span><span class="tc">T10 · All groups</span></span></td>
+      </tr>
+      <!-- TUESDAY -->
+      <tr>
+        <td class="day-cell" rowspan="3">Tuesday</td>
+        <td class="slot-cell">1</td>
+        <td><span class="cell-inner c-sec"><span class="cn">Sécurité</span><span class="st">TD · G1</span><span class="tc">T1</span></span></td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">TP · G2</span><span class="tc">T11</span></span></td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">TD · G3</span><span class="tc">T7</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">2</td>
+        <td><span class="cell-inner c-mf"><span class="cn">Méth. Formelles</span><span class="st">TD · G1</span><span class="tc">T2</span></span></td>
+        <td><span class="cell-inner c-sec"><span class="cn">Sécurité</span><span class="st">TD · G2</span><span class="tc">T1</span></span></td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">TD · G3</span><span class="tc">T10</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">3</td>
+        <td><span class="cell-inner c-an"><span class="cn">Analyse Num.</span><span class="st">TD · G1</span><span class="tc">T3</span></span></td>
+        <td><span class="cell-inner c-mf"><span class="cn">Méth. Formelles</span><span class="st">TD · G2</span><span class="tc">T2</span></span></td>
+        <td><span class="cell-inner c-sec"><span class="cn">Sécurité</span><span class="st">TD · G3</span><span class="tc">T1</span></span></td>
+      </tr>
+      <!-- WEDNESDAY -->
+      <tr>
+        <td class="day-cell" rowspan="5">Wednesday</td>
+        <td class="slot-cell">1</td>
+        <td><span class="cell-inner c-ro"><span class="cn">RO2</span><span class="st">TD · G1</span><span class="tc">T5</span></span></td>
+        <td><span class="cell-inner c-an"><span class="cn">Analyse Num.</span><span class="st">TD · G2</span><span class="tc">T3</span></span></td>
+        <td><span class="cell-inner c-mf"><span class="cn">Méth. Formelles</span><span class="st">TD · G3</span><span class="tc">T2</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">2</td>
+        <td><span class="cell-inner c-daic"><span class="cn">DAIC</span><span class="st">TD · G1</span><span class="tc">T6</span></span></td>
+        <td><span class="cell-inner c-ro"><span class="cn">RO2</span><span class="st">TD · G2</span><span class="tc">T5</span></span></td>
+        <td><span class="cell-inner c-an"><span class="cn">Analyse Num.</span><span class="st">TD · G3</span><span class="tc">T3</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">3</td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">TD · G1</span><span class="tc">T7</span></span></td>
+        <td><span class="cell-inner c-daic"><span class="cn">DAIC</span><span class="st">TD · G2</span><span class="tc">T6</span></span></td>
+        <td><span class="cell-inner c-ro"><span class="cn">RO2</span><span class="st">TD · G3</span><span class="tc">T5</span></span></td>
+      </tr>
+      <tr><td class="slot-cell">4</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td></tr>
+      <tr>
+        <td class="slot-cell">5</td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">TD · G1</span><span class="tc">T10</span></span></td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">TD · G2</span><span class="tc">T7</span></span></td>
+        <td><span class="cell-inner c-daic"><span class="cn">DAIC</span><span class="st">TD · G3</span><span class="tc">T6</span></span></td>
+      </tr>
+      <!-- THURSDAY -->
+      <tr>
+        <td class="day-cell" rowspan="5">Thursday</td>
+        <td class="slot-cell">1</td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">TP · G1</span><span class="tc">T8</span></span></td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">TD · G2</span><span class="tc">T10</span></span></td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">TP · G3</span><span class="tc">T9</span></span></td>
+      </tr>
+      <tr>
+        <td class="slot-cell">2</td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">TP · G1</span><span class="tc">T11</span></span></td>
+        <td><span class="cell-inner c-rn"><span class="cn">Réseaux 2</span><span class="st">TP · G2</span><span class="tc">T8</span></span></td>
+        <td><span class="cell-inner c-ai"><span class="cn">AI</span><span class="st">TP · G3</span><span class="tc">T12</span></span></td>
+      </tr>
+      <tr><td class="slot-cell">3</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td></tr>
+      <tr><td class="slot-cell">4</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td></tr>
+      <tr><td class="slot-cell">5</td><td class="empty">—</td><td class="empty">—</td><td class="empty">—</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<footer>Assignment 2 — CSP Timetable Scheduling · 1CS Semester 2 · All algorithms implemented from scratch</footer>
+</body>
+</html>
